@@ -1,0 +1,7 @@
+{
+  "python_mml": "C:/Users/shri/anaconda3/envs/MML/python.exe",
+  "python_florence": "C:/Users/shri/anaconda3/envs/florence2/python.exe",
+  "wavcaps_captioning_dir": "C:/Users/shri/Data_Science/Computer VIsion Thesis/WavCaps/captioning",
+  "wavcaps_checkpoint": "C:/Users/shri/Data_Science/Computer VIsion Thesis/Audio Captioning/Wavcap_model_checkpoint/HTSAT_AudioCaps_Spider_48_5.pt",
+  "qwen_local_files_only": true
+}

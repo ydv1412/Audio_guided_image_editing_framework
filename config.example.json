@@ -1,0 +1,7 @@
+{
+  "python_mml": "C:/Users/YOUR_NAME/anaconda3/envs/MML/python.exe",
+  "python_florence": "C:/Users/YOUR_NAME/anaconda3/envs/florence2/python.exe",
+  "wavcaps_captioning_dir": "C:/path/to/WavCaps/captioning",
+  "wavcaps_checkpoint": "C:/path/to/HTSAT_AudioCaps_Spider_48_5.pt",
+  "qwen_local_files_only": false
+}
