@@ -1,76 +1,166 @@
-# Audio-Guided Image Editing through Intent Routing
+# Audio-Guided Image Editing through Intent Routing and Specialised Multimodal Reasoning
 
-Master’s thesis project by Shri Prakash Yadav, University of Naples Federico II, with research conducted at VisionLab, Sapienza University of Rome.
+**Master’s thesis project — Shri Prakash Yadav**  
+University of Naples Federico II · Research conducted at VisionLab, Sapienza University of Rome
 
-This modular framework interprets an audio clip, a reference image and a user instruction to select a specialised editing pathway and generate a detailed image-editing instruction.
+**Supervisors:** Prof. Silvia Rossi, Prof. Maria De Marsico and Prof. Marco Raoul Marini
 
-**Release scope:** this code provides the Gradio interface, image/audio representation extraction, instruction routing, specialised reasoning and prompt generation. It returns an editing instruction and target description. The hosted Qwen-Image-Edit backend used in the thesis is not integrated into this application. Automatic sequential editing is not included in this release.
+## Overview
 
-## Pipeline
+How should the same sound influence an existing image when the user asks for different visual changes?
 
-1. Florence-2 describes the reference image.
-2. A WavCaps-associated captioning model describes the audio; PANNs supplies sound-event predictions.
-3. Qwen fuses caption and event evidence. CLAP-derived valence/arousal and music-related cues remain separately available.
-4. Qwen2.5-1.5B-Instruct classifies the **user instruction only** into one of six routes.
-5. The selected route generates an editing instruction and target description using its relevant inputs and preservation rules.
+An animal’s roar could guide a facial expression, a defensive posture, or the addition of a sound-producing animal. The appropriate operation depends on the user’s instruction, the image context and the available audio evidence.
 
-Routes: Facial Affect, Behavioural Reaction, Mood and Atmosphere, Event Addition, Source Visualisation, Event Outcome. The original route prompts and reasoning logic are retained. Individual modules consume different inputs; the original instruction is used for classification and is not forwarded directly to every reasoning module.
+This project implements a modular framework that takes a **reference image, an audio clip and a user instruction**, selects one of six specialised editing pathways, and generates a detailed editing instruction with preservation constraints.
 
-## Setup with your existing working environments (recommended first)
+> **What this repository provides:** a local Gradio application for image/audio analysis, intent routing, specialised reasoning and editing-prompt generation. It returns an editing instruction and a target description. The hosted **Qwen-Image-Edit-2511** backend used to produce the thesis images is a separate stage and is not integrated into this release. Automatic sequential editing is also not included.
 
-1. Extract this folder. Keep your original research folder as a backup.
-2. Copy `config.example.json` to `config.local.json` and enter your two Python executable paths, existing WavCaps `captioning` directory, and captioning checkpoint path.
-3. Run from this folder in Anaconda Prompt:
+## Thesis
+
+[Read the master’s thesis (Google Drive)](https://drive.google.com/file/d/10ZFZ7Lean1BH-CGe099KcVSI3aUAZmlw/view?usp=sharing)
+
+## Final architecture
+
+![Final framework modules and information flow](assets/final-architecture.png)
+
+The figure shows the full thesis workflow, including the separately hosted image-editing backend and human evaluation. The application in this repository implements representation extraction, routing, reasoning and prompt generation.
+
+## Example: Facial Affect
+
+A thesis example using an animal-roar audio clip and the instruction: **“Change only the subject’s expression according to the audio.”**
+
+| Reference image | Edited image |
+| --- | --- |
+| ![Reference portrait](assets/facial-affect-reference.png) | ![Facial-affect edit from the thesis](assets/facial-affect-edited.png) |
+
+**Generated editing prompt:**
+
+> Change only the visible woman’s facial expression to terrified and alarmed, as if reacting to a loud roar from an animal. Preserve her identity, pose, attire, and close-up portrait setting.
+
+The edited image was produced in the thesis using the separate hosted Qwen image-editing backend. It is an illustrative result, rather than a guarantee of output quality.
+
+## Six editing pathways
+
+| Pathway | Intended visual operation | Example user instruction |
+| --- | --- | --- |
+| Facial Affect | Change an existing subject’s facial expression | “Change only the subject’s expression according to the audio.” |
+| Behavioural Reaction | Change posture, gesture or attention | “Adjust the subject’s behaviour according to the audio.” |
+| Mood and Atmosphere | Change the scene’s lighting, colour and atmosphere | “Adjust the overall atmosphere according to the audio.” |
+| Event Addition | Add audio-related visual content | “Add visual elements corresponding to the audio.” |
+| Source Visualisation | Make the sound-producing source visible | “Show the source of the sound in the image.” |
+| Event Outcome | Depict a physical consequence of the audible event | “Show the subject or object being physically affected by the event.” |
+
+These are different editing objectives, although their permitted visual changes can overlap. For example, adding audio-related content may also introduce the sound source.
+
+## Architecture and models
+
+| Component | Model or method | Role |
+| --- | --- | --- |
+| Image representation | Florence-2 | Caption the reference image |
+| Audio captioning | WavCaps-associated HTSAT/BART captioner | Produce a semantic audio description |
+| Sound-event prediction | PANNs | Predict audio event classes |
+| Affective and music cues | CLAP | Derive valence–arousal cues through audio–text comparisons and obtain music-related cues |
+| Semantic audio fusion | Qwen2.5-1.5B-Instruct | Combine the audio caption and event evidence |
+| Intent routing | Qwen2.5-1.5B-Instruct | Select a pathway using **only the user instruction** |
+| Specialised reasoning | Route-specific prompts and rules with Qwen2.5-1.5B-Instruct | Interpret relevant evidence and construct the editing instruction |
+| Image editing in the thesis | Hosted Qwen-Image-Edit-2511 | Apply the generated instruction to the reference image; **external to this release** |
+
+The selected pathway uses its relevant image/audio inputs and preservation rules. Individual modules consume different inputs; the original user instruction is used for classification and is not directly forwarded to every reasoning module. CLAP-derived valence–arousal values are affective cues, rather than calibrated predictions from a supervised emotion regressor.
+
+The modular design separates representation extraction, routing, reasoning and editing, allowing components to be replaced without redesigning the entire framework.
+
+## Thesis evaluation
+
+The following results describe the **thesis experiments**, not a new evaluation of this packaged release.
+
+- **Intent routing:** 92 of 96 instructions classified correctly (**95.83% accuracy**, macro F1 **0.9575**).
+- **Human study:** 26 unique editing cases, 23 external evaluators and 34 questionnaire submissions.
+- **Prompt quality:** mean **4.42/5**, from 476 valid prompt ratings.
+
+The thesis also explored two-step sequential edits, including Behavioural Reaction followed by Facial Affect. These experiments should be distinguished from the single-pathway application released here.
+
+## Run the application
+
+### 1. Prepare the environments
+
+The implementation uses two separate Python environments:
+
+| Environment | Purpose | Recorded Transformers version |
+| --- | --- | --- |
+| Main environment (originally `MML`) | Gradio, audio processing, Qwen routing and reasoning | 5.0.0 |
+| Florence environment (originally `florence2`) | Florence-2 image captioning | 4.49.0 |
+
+Python 3.10 was used. Start with the existing working environments if available. The selected dependencies are recorded in `requirements-mml.txt` and `requirements-florence.txt`; these are **not verified fresh-install lockfiles**. Choose PyTorch builds appropriate for the hardware and install the dependencies required by the external WavCaps checkout.
+
+### 2. Configure local paths
+
+Copy `config.example.json` to `config.local.json` and set:
+
+- The main environment’s Python executable.
+- The Florence environment’s Python executable.
+- The existing WavCaps `captioning` directory.
+- The audio-captioning checkpoint path.
+
+Keep `config.local.json` private to the local machine. Upload only `config.example.json` when sharing the project.
+
+### 3. Launch
+
+From the repository folder:
 
 ```bash
 conda activate MML
 python app.py
 ```
 
-4. Open the local Gradio URL, upload an image and audio clip, enter an instruction, and click **Generate Final Prompt**.
+If the main environment has a different name, activate that environment instead.
 
-No sample media are bundled. Upload your own files. Qwen is loaded on the first request. With `qwen_local_files_only: false`, Hugging Face may download missing model files; set it to `true` to require cached Qwen weights. Florence, CLAP and the WavCaps decoder/tokenizer may also require cached assets or network access. PANNs downloads its checkpoint and class labels if absent.
+Open the local URL printed by Gradio, upload an image and audio clip, enter a supported editing instruction, and click **Generate Final Prompt**. The interface displays intermediate captions and the generated editing prompt. No sample media are bundled.
+
+Qwen loads on the first request. Set `qwen_local_files_only` to `true` to require cached Qwen weights, or `false` to allow missing files to be downloaded. Other components may also need network access or cached assets. The first request can take longer while models load.
 
 ### External WavCaps dependency
 
-The existing WavCaps source tree must contain `captioning/models/bart_captioning.py` and its dependencies. The captioning subprocess runs with that directory as its working directory and Python import path. **The third-party model implementation and weights are not redistributed in this repository.** Use the same WavCaps checkout and checkpoint as your working experiment. The original source URL/revision and license still need to be recorded before this release can claim fully reproducible external setup.
+This repository includes a captioning wrapper, but does **not** redistribute the external WavCaps model implementation or checkpoint. Configure an existing checkout containing `captioning/models/bart_captioning.py` and its dependencies.
 
-The checkpoint filename used in the original app was `HTSAT_AudioCaps_Spider_48_5.pt`. Filename alone does not establish a verified download source. Supply your trusted local checkpoint through configuration.
+The checkpoint used in the original application was named `HTSAT_AudioCaps_Spider_48_5.pt`. Its filename alone does not establish a verified download source. Depending on the checkout and configuration, the encoder may also load `pretrained_models/audio_encoder/HTSAT.ckpt` or CNN weights. Preserve the existing working assets when reproducing the original setup.
 
-## Dependencies and environments
+The precise upstream source revision and checkpoint provenance remain to be documented; a fully independent setup cannot yet be reproduced from this repository alone.
 
-The original implementation used separate environments because the supplied exports report different Transformers versions: **5.0.0 for MML** and **4.49.0 for Florence-2**. Do not combine them into one environment without testing.
+## Code organisation
 
-- `requirements-mml.txt` and `requirements-florence.txt`: selected runtime dependencies, pinned from your supplied exports. These are preparation candidates, not a verified fresh-install lockfile. Install external WavCaps requirements as appropriate for your checkout.
-- `environments/requirements-*-original.txt`: complete Windows Conda package inventories, converted to UTF-8. These are records, **not pip requirements files**. They include Conda build strings and pip-installed entries; do not assume `conda create --file` can recreate all entries without additional pip installation.
+| File | Purpose |
+| --- | --- |
+| `app.py` | Gradio interface, subprocess orchestration and representation caching |
+| `config.py`, `config.example.json` | Local execution configuration |
+| `fusion_final_update_v2.py` | Model loading, routing, pathway dispatch and output normalisation |
+| `fuse_audio_caption_event.py` | Semantic audio caption/event fusion |
+| Six route-specific modules | Specialised reasoning prompts and preservation rules |
+| `Florance2_captioning.py` | Florence-2 image captioning |
+| `wavcaps_caption.py` | External audio-captioner wrapper |
+| `panns_tags.py` | PANNs sound-event prediction |
+| `VA_CLAP3.py` | CLAP-derived affective and music cues |
+| `requirements-mml.txt`, `requirements-florence.txt` | Selected environment dependencies |
 
-For new environments, match Python 3.10 and select PyTorch builds suitable for your hardware. Full inference has not been tested in a fresh environment. The two example Python paths may also be replaced with absolute virtual-environment interpreter paths on other systems.
-
-## Files
-
-- `app.py`: Gradio UI, subprocess orchestration and per-session representation caches.
-- `config.py`, `config.example.json`: portable execution settings.
-- `fusion_final_update_v2.py`: model loading, audio fusion, routing, dispatch and output normalisation.
-- Six route-specific modules: original specialised reasoning prompts.
-- `fuse_audio_caption_event.py`: semantic caption/event fusion.
-- `Florance2_captioning.py`, `wavcaps_caption.py`, `panns_tags.py`, `VA_CLAP3.py`: representation scripts.
-
-The fusion module also supports experiments using precomputed JSON inputs. Use `python fusion_final_update_v2.py --help` for its required input paths; no evaluation datasets are bundled.
+The fusion module also accepts precomputed JSON inputs. Run `python fusion_final_update_v2.py --help` for the required arguments. Evaluation datasets and model weights are not bundled.
 
 ## Limitations
 
-Captioning or event errors can propagate into generated prompts. Prompt constraints do not guarantee faithful output, and this application does not verify rendered edits. Path-based caches assume file contents do not change at the same path. Large models require suitable memory and downloading assets can take time.
-
-## Credits and licensing
-
-Thesis supervisors: Prof. Silvia Rossi, Prof. Maria De Marsico and Prof. Marco Raoul Marini.
-
-The project uses Qwen, Florence-2, CLAP, PANNs and WavCaps-associated models. Third-party code and weights retain their own terms. No project-wide software license has been selected for this prepared release. WavCaps model source files supplied during preparation are intentionally excluded pending provenance/license documentation.
+- Captioning and sound-event errors can propagate into the generated instructions.
+- Prompts may introduce unsupported scene details or propose unrequested additions. Preservation rules do not guarantee faithful output.
+- The thesis evaluation used a relatively small set of cases and evaluators.
+- New object placement and physical-state changes remain challenging for the editing stage.
+- Unrestricted compound instructions and reliable automatic decomposition remain open work.
+- This application generates prompts; it neither renders nor verifies edited images.
+- Path-based caches assume that file contents do not change at the same path.
 
 ## Validation status
 
-Python syntax and local module interfaces were checked during preparation. Model weights were not loaded and end-to-end inference has not yet been verified. Run one real image/audio case on your original machine before publishing it as a working release.
+The author has confirmed that the application runs and generates outputs in the existing Windows research environments. Output quality remains variable. A clean installation on a new machine has not yet been verified.
 
-External WavCaps note: depending on checkpoint configuration and the existing checkout, its encoder may also load `pretrained_models/audio_encoder/HTSAT.ckpt` or CNN weights. Keep the existing working directory/assets intact for the first validation. The wrapper retains the original loading logic.
+Python syntax and local module interfaces were checked during packaging. These checks do not establish reproduction of the thesis results.
 
-External WavCaps note: depending on checkpoint configuration and the existing checkout, its encoder may also load `pretrained_models/audio_encoder/HTSAT.ckpt` or CNN weights. Keep the existing working directory/assets intact for the first validation. The wrapper retains the original loading logic.
+## Acknowledgements and licensing
+
+This work was completed with guidance from the thesis supervisors at the University of Naples Federico II and VisionLab, Sapienza University of Rome.
+
+The framework uses Qwen, Florence-2, CLAP, PANNs and a WavCaps-associated captioner. Third-party software, model weights and datasets remain subject to their respective terms. No project-wide software license has been selected yet.
