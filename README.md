@@ -90,7 +90,7 @@ The implementation uses two separate Python environments:
 | Main environment (originally `MML`) | Gradio, audio processing, Qwen routing and reasoning | 5.0.0 |
 | Florence environment (originally `florence2`) | Florence-2 image captioning | 4.49.0 |
 
-Python 3.10 was used. Start with the existing working environments if available. The selected dependencies are recorded in `requirements-mml.txt` and `requirements-florence.txt`; these are **not verified fresh-install lockfiles**. Choose PyTorch builds appropriate for the hardware and install the dependencies required by the external WavCaps checkout.
+Python 3.10 was used. Start with the existing working environments if available. The selected dependencies are recorded in `requirements-mml.txt` and `requirements-florence.txt`. Choose PyTorch builds appropriate for the hardware and install the dependencies required by the external WavCaps checkout.
 
 ### 2. Configure local paths
 
@@ -118,13 +118,6 @@ Open the local URL printed by Gradio, upload an image and audio clip, enter a su
 
 Qwen loads on the first request. Set `qwen_local_files_only` to `true` to require cached Qwen weights, or `false` to allow missing files to be downloaded. Other components may also need network access or cached assets. The first request can take longer while models load.
 
-### External WavCaps dependency
-
-This repository includes a captioning wrapper, but does **not** redistribute the external WavCaps model implementation or checkpoint. Configure an existing checkout containing `captioning/models/bart_captioning.py` and its dependencies.
-
-The checkpoint used in the original application was named `HTSAT_AudioCaps_Spider_48_5.pt`. Its filename alone does not establish a verified download source. Depending on the checkout and configuration, the encoder may also load `pretrained_models/audio_encoder/HTSAT.ckpt` or CNN weights. Preserve the existing working assets when reproducing the original setup.
-
-The precise upstream source revision and checkpoint provenance remain to be documented; a fully independent setup cannot yet be reproduced from this repository alone.
 
 ## Code organisation
 
@@ -153,14 +146,3 @@ The fusion module also accepts precomputed JSON inputs. Run `python fusion_final
 - This application generates prompts; it neither renders nor verifies edited images.
 - Path-based caches assume that file contents do not change at the same path.
 
-## Validation status
-
-The author has confirmed that the application runs and generates outputs in the existing Windows research environments. Output quality remains variable. A clean installation on a new machine has not yet been verified.
-
-Python syntax and local module interfaces were checked during packaging. These checks do not establish reproduction of the thesis results.
-
-## Acknowledgements and licensing
-
-This work was completed with guidance from the thesis supervisors at the University of Naples Federico II and VisionLab, Sapienza University of Rome.
-
-The framework uses Qwen, Florence-2, CLAP, PANNs and a WavCaps-associated captioner. Third-party software, model weights and datasets remain subject to their respective terms. No project-wide software license has been selected yet.
